@@ -1,0 +1,57 @@
+name: Deploy to GitHub Pages
+
+on:
+    push:
+        branches:
+            - master
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        environment: build-site
+
+        steps:
+            - uses: actions/checkout@v4
+            - name: Install Rust and WASM
+              uses: dtolnay/rust-toolchain@stable
+              with:
+                targets: wasm32-unknown-unknown
+                toolchain: stable
+            
+            - name: Build WASM
+              run: cargo build --target wasm32-unknown-unknown --profile wasm-release
+            
+            - name: Install cargo-binstall
+              uses: cargo-bins/cargo-binstall@main
+            - name: Install wasm-bindgen
+              run: cargo binstall wasm-bindgen-cli -y
+
+            - name: Build Site
+              run: wasm-bindgen --no-typescript --target web --out-dir ./pages --out-name "fractal-sandbox" ./target/wasm32-unknown-unknown/wasm-release/fractal-sandbox.wasm
+            
+            - name: Upload Site Artifact
+              uses: actions/upload-artifact@v4
+              with:
+                name: fractal-sandbox
+                path: pages
+
+    deploy:
+        runs-on: ubuntu-latest
+        environment: build-site
+
+        permissions:
+            pages: write
+            contents: write
+            id-token: write
+            actions: read
+
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/download-artifact@v4
+              with:
+                name: fractal-sandbox
+                path: pages
+            - name: Deploy to gh-pages branch
+              uses: JamesIves/github-pages-deploy-action@v4
+              with:
+                folder: pages
