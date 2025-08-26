@@ -38,6 +38,7 @@ jobs:
     deploy:
         runs-on: ubuntu-latest
         environment: build-site
+        needs: build
 
         permissions:
             pages: write
